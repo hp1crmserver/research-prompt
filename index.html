@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Research Prompt Studio — v1.5</title>
+    <!-- Integrated SVG Favicon (Data URI) for GitHub Pages -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ccircle cx='28' cy='28' r='11' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M36 36l11 11' stroke='%23fff' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M28 22v12M22 28h12' stroke='%23a5b4fc' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        code, textarea.font-mono, pre { font-family: 'JetBrains Mono', monospace; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .dark ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-full flex flex-col transition-colors duration-200">
+
+    <!-- Header Navigation -->
+    <header class="border-b border-slate-200 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <!-- Brand & Logo -->
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-brand-600 to-violet-600 text-white shadow-lg shadow-brand-500/25 flex items-center justify-center">
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="28" cy="28" r="12" stroke="white" stroke-width="5"/>
+                        <path d="M37 37L50 50" stroke="white" stroke-width="5.5" stroke-linecap="round"/>
+                        <path d="M28 21V35M21 28H35" stroke="#c7d2fe" stroke-width="3" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="truncate">
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-sm sm:text-lg leading-none tracking-tight truncate">Research Prompt Studio</h1>
+                        <span class="px-2 py-0.5 text-[10px] sm:text-xs font-semibold bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300 rounded-full border border-brand-200 dark:border-brand-800 shrink-0">v1.5</span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate hidden sm:block">Optimizador de Prompts para Investigación, Trazabilidad &amp; Redacción Humana</p>
+                </div>
+            </div>
+
+            <!-- Header Actions -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button id="importBtn" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors" title="Cargar configuración JSON">
+                    <i class="ph-bold ph-upload-simple text-sm"></i>
+                    <span class="hidden lg:inline">Cargar JSON</span>
+                </button>
+                <input type="file" id="importFileInput" class="hidden" accept=".json">
+
+                <button id="resetBtn" class="p-2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors" title="Restablecer todos los campos">
+                    <i class="ph-bold ph-arrows-counter-clockwise text-base sm:text-lg"></i>
+                </button>
+
+                <!-- Theme Selector (Light / Dark / System) -->
+                <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200/80 dark:border-slate-700/80" role="group" aria-label="Selector de tema">
+                    <button data-theme-mode="light" class="theme-mode-btn p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all" title="Tema Claro">
+                        <i class="ph-bold ph-sun text-sm"></i>
+                    </button>
+                    <button data-theme-mode="system" class="theme-mode-btn p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all" title="Seguir Sistema">
+                        <i class="ph-bold ph-desktop text-sm"></i>
+                    </button>
+                    <button data-theme-mode="dark" class="theme-mode-btn p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all" title="Tema Oscuro">
+                        <i class="ph-bold ph-moon text-sm"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6">
+
+        <!-- LEFT PANEL: Controls & Variable Configurations -->
+        <section class="lg:col-span-6 xl:col-span-5 flex flex-col gap-4 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
+            
+            <!-- Tab Navigation for Controls -->
+            <div class="flex p-1 bg-slate-200/75 dark:bg-slate-800/75 rounded-xl gap-1 text-[11px] sm:text-xs font-semibold sticky top-0 z-10 backdrop-blur">
+                <button class="tab-btn active flex-1 py-2 px-1 rounded-lg text-center transition-all bg-white dark:bg-slate-900 shadow-sm text-brand-600 dark:text-brand-400" data-tab="tab-core">
+                    <i class="ph-bold ph-target mr-1"></i> Objetivo
+                </button>
+                <button class="tab-btn flex-1 py-2 px-1 rounded-lg text-center transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200" data-tab="tab-human">
+                    <i class="ph-bold ph-user-check mr-1"></i> Redacción
+                </button>
+                <button class="tab-btn flex-1 py-2 px-1 rounded-lg text-center transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200" data-tab="tab-loop">
+                    <i class="ph-bold ph-arrows-loop mr-1"></i> Loop &amp; Evidencia
+                </button>
+            </div>
+
+            <!-- TAB 1: OBJETIVO & ESTRUCTURA -->
+            <div id="tab-core" class="tab-content flex flex-col gap-4">
+                
+                <!-- Topic & Goal -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+                    <label for="topicInput" class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="ph-bold ph-magnifying-glass text-brand-500"></i> Tema u Objetivo de Investigación
+                    </label>
+                    <textarea id="topicInput" rows="3" class="w-full text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none transition-all placeholder:text-slate-400" placeholder="Ej: Análisis del impacto de la computación cuántica en la ciberseguridad financiera en Latinoamérica..."></textarea>
+                </div>
+
+                <!-- Primary Core Actions -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="ph-bold ph-lightning text-brand-500"></i> Acción Requerida (Multiselección)
+                    </label>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <label class="flex items-start gap-2 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 cursor-pointer hover:border-brand-500 transition-colors">
+                            <input type="checkbox" value="Analizar" class="action-checkbox mt-0.5 text-brand-600 rounded focus:ring-brand-500" checked>
+                            <div>
+                                <span class="font-semibold block text-slate-700 dark:text-slate-200">Analizar</span>
+                                <span class="text-[10px] text-slate-400">Desglosar datos y patrones</span>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-2 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 cursor-pointer hover:border-brand-500 transition-colors">
+                            <input type="checkbox" value="Sintetizar" class="action-checkbox mt-0.5 text-brand-600 rounded focus:ring-brand-500" checked>
+                            <div>
+                                <span class="font-semibold block text-slate-700 dark:text-slate-200">Sintetizar</span>
+                                <span class="text-[10px] text-slate-400">Extraer lo esencial</span>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-2 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 cursor-pointer hover:border-brand-500 transition-colors">
+                            <input type="checkbox" value="Contrastar" class="action-checkbox mt-0.5 text-brand-600 rounded focus:ring-brand-500">
+                            <div>
+                                <span class="font-semibold block text-slate-700 dark:text-slate-200">Contrastar</span>
+                                <span class="text-[10px] text-slate-400">Comparar posturas/datos</span>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-2 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 cursor-pointer hover:border-brand-500 transition-colors">
+                            <input type="checkbox" value="Redactar" class="action-checkbox mt-0.5 text-brand-600 rounded focus:ring-brand-500" checked>
+                            <div>
+                                <span class="font-semibold block text-slate-700 dark:text-slate-200">Redactar</span>
+                                <span class="text-[10px] text-slate-400">Crear o reescribir</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Enriched Document Format Selection -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <label for="formatSelect" class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="ph-bold ph-file-text text-brand-500"></i> Formato de Documento
+                    </label>
+                    <select id="formatSelect" class="w-full text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none transition-all">
+                        <option value="Resumen Ejecutivo">Resumen Ejecutivo / Brief Directivo</option>
+                        <option value="Artículo Técnico / Whitepaper">Artículo Técnico / Whitepaper</option>
+                        <option value="Post de Blog (SEO)">Post de Blog Optimizado (SEO)</option>
+                        <option value="Comunicado de Prensa">Comunicado de Prensa / Nota Oficial</option>
+                        <option value="Deck Comercial / Pitch Deck">Deck Comercial / Pitch Deck</option>
+                        <option value="Guion de Video / Podcast">Guion de Video / Podcast</option>
+                        <option value="Caso de Estudio (Case Study)">Caso de Estudio (Case Study)</option>
+                        <option value="Ensayo Académico">Ensayo Académico / Paper Riguroso</option>
+                        <option value="Newsletter / Memo Interno">Newsletter / Memo Interno</option>
+                        <option value="Notas Estructuradas">Notas Estructuradas / Apuntes</option>
+                        <option value="Copy Persuasivo / Redes Sociales">Copy Persuasivo / Redes Sociales</option>
+                        <option value="Custom">Formato Personalizado...</option>
+                    </select>
+                    <input id="customFormatInput" type="text" placeholder="Especifica el formato personalizado..." class="hidden w-full text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none transition-all">
+                </div>
+
+                <!-- Delivery File/Output Format -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="ph-bold ph-export text-brand-500"></i> Formato de Entrega Final
+                    </label>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <label class="flex items-start gap-2 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 cursor-pointer hover:border-brand-500">
+                            <input type="radio" name="deliveryFormat" value="TXT (Texto Plano / Markdown)" checked class="mt-0.5 text-brand-600 focus:ring-brand-500">
+                            <div>
+                                <span class="font-semibold block text-slate-700 dark:text-slate-200">TXT / Markdown</span>
+                                <span class="text-[10px] text-slate-400">Limpio y estructurado</span>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-2 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 cursor-pointer hover:border-brand-500">
+                            <input type="radio" name="deliveryFormat" value="DOC / DOCX (Documento Procesable)" class="mt-0.5 text-brand-600 focus:ring-brand-500">
+                            <div>
+                                <span class="font-semibold block text-slate-700 dark:text-slate-200">DOC / DOCX</span>
+                                <span class="text-[10px] text-slate-400">Estilo editorial / Word</span>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-2 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 cursor-pointer hover:border-brand-500">
+                            <input type="radio" name="deliveryFormat" value="PDF (Estructura Lista para Impresión)" class="mt-0.5 text-brand-600 focus:ring-brand-500">
+                            <div>
+                                <span class="font-semibold block text-slate-700 dark:text-slate-200">PDF</span>
+                                <span class="text-[10px] text-slate-400">Diagramación formal</span>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-2 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 cursor-pointer hover:border-brand-500">
+                            <input type="radio" name="deliveryFormat" value="IMAGEN / Infografía (Esquema Visual + Prompts)" class="mt-0.5 text-brand-600 focus:ring-brand-500">
+                            <div>
+                                <span class="font-semibold block text-slate-700 dark:text-slate-200">IMAGEN</span>
+                                <span class="text-[10px] text-slate-400">Infografía + Prompts</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Audience, Tone & Regional Variant -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div>
+                        <label for="audienceInput" class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                            <i class="ph-bold ph-users text-brand-500"></i> Audiencia Objetivo
+                        </label>
+                        <input id="audienceInput" type="text" value="Ejecutivos C-Level, analistas de riesgo y líderes técnicos" class="w-full text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none transition-all">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                            <i class="ph-bold ph-speaker-high text-brand-500"></i> Tono y Estilo
+                        </label>
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 cursor-pointer hover:border-brand-500">
+                                <input type="radio" name="tone" value="Analítico y Autoritario" checked class="text-brand-600 focus:ring-brand-500">
+                                <span>Analítico &amp; Autoritario</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 cursor-pointer hover:border-brand-500">
+                                <input type="radio" name="tone" value="Conversacional y Accesible" class="text-brand-600 focus:ring-brand-500">
+                                <span>Conversacional</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 cursor-pointer hover:border-brand-500">
+                                <input type="radio" name="tone" value="Persuasivo y Visionario" class="text-brand-600 focus:ring-brand-500">
+                                <span>Persuasivo</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 cursor-pointer hover:border-brand-500">
+                                <input type="radio" name="tone" value="Académico y Riguroso" class="text-brand-600 focus:ring-brand-500">
+                                <span>Académico</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="languageSelect" class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                            <i class="ph-bold ph-translate text-brand-500"></i> Idioma &amp; Variante Regional
+                        </label>
+                        <select id="languageSelect" class="w-full text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none transition-all">
+                            <option value="Español (Internacional Neutro)">Español (Neutro / Internacional)</option>
+                            <option value="Español (Latinoamérica)">Español (Latinoamérica)</option>
+                            <option value="Español (España)">Español (España)</option>
+                            <option value="English (Global / US Standard)">Inglés (Global / US)</option>
+                            <option value="English (UK Academic/Business)">Inglés (UK Académico / Negocios)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: REDACCIÓN HUMANA -->
+            <div id="tab-human" class="tab-content flex flex-col gap-4 hidden">
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="ph-bold ph-shield-check text-brand-500"></i> Controles Anti-Robóticos
+                            </h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Elimina patrones artificiales y clichés típicos de LLMs.</p>
+                        </div>
+                        <input id="antiClicheToggle" type="checkbox" checked class="w-4 h-4 text-brand-600 rounded focus:ring-brand-500 cursor-pointer">
+                    </div>
+
+                    <div id="antiClicheOptions" class="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs transition-opacity">
+                        <label class="flex items-start gap-2.5 cursor-pointer">
+                            <input id="avoidBannedWords" type="checkbox" checked class="mt-0.5 text-brand-600 rounded focus:ring-brand-500">
+                            <div>
+                                <span class="font-medium text-slate-700 dark:text-slate-200">Prohibir muletillas y clichés de IA</span>
+                                <p class="text-slate-400 dark:text-slate-500">Elimina: "En conclusión", "En el mundo acelerado de hoy", "En resumen", "Adentrarse en", "Es un testimonio de", "Sin duda alguna".</p>
+                            </div>
+                        </label>
+
+                        <label class="flex items-start gap-2.5 cursor-pointer">
+                            <input id="burstinessToggle" type="checkbox" checked class="mt-0.5 text-brand-600 rounded focus:ring-brand-500">
+                            <div>
+                                <span class="font-medium text-slate-700 dark:text-slate-200">Variación de Longitud (Burstiness)</span>
+                                <p class="text-slate-400 dark:text-slate-500">Alterna oraciones cortas y contundentes con frases analíticas extensas para imitar el ritmo humano.</p>
+                            </div>
+                        </label>
+
+                        <label class="flex items-start gap-2.5 cursor-pointer">
+                            <input id="activeVoiceToggle" type="checkbox" checked class="mt-0.5 text-brand-600 rounded focus:ring-brand-500">
+                            <div>
+                                <span class="font-medium text-slate-700 dark:text-slate-200">Voz Activa Dominante</span>
+                                <p class="text-slate-400 dark:text-slate-500">Exige sujeto activo y verbos fuertes, minimizando la voz pasiva y abstracciones excesivas.</p>
+                            </div>
+                        </label>
+
+                        <label class="flex items-start gap-2.5 cursor-pointer">
+                            <input id="humanWarmthToggle" type="checkbox" checked class="mt-0.5 text-brand-600 rounded focus:ring-brand-500">
+                            <div>
+                                <span class="font-medium text-slate-700 dark:text-slate-200">Calidez Humana y Matiz</span>
+                                <p class="text-slate-400 dark:text-slate-500">Permite posturas razonadas, matices prácticos y naturalidad en lugar de neutralidad esterilizada.</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Formatting Restrictions -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+                    <label for="formatConstraintsInput" class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="ph-bold ph-list-checks text-brand-500"></i> Restricciones de Formato
+                    </label>
+                    <textarea id="formatConstraintsInput" rows="2" class="w-full text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none transition-all placeholder:text-slate-400" placeholder="Ej: Máximo 4 líneas por párrafo, evitar listas con exceso de emojis, usar subtítulos claros..."></textarea>
+                </div>
+
+                <!-- Custom Banned Terms -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+                    <label for="customBannedInput" class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="ph-bold ph-prohibit text-brand-500"></i> Palabras Prohibidas Adicionales
+                    </label>
+                    <input id="customBannedInput" type="text" value="revolucionario, en última instancia, crucial, holístico, paradigma, sinergia" class="w-full text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none transition-all placeholder:text-slate-400">
+                    <p class="text-[11px] text-slate-400">Separadas por coma.</p>
+                </div>
+            </div>
+
+            <!-- TAB 3: LOOP, DETALLE & EVIDENCIA -->
+            <div id="tab-loop" class="tab-content flex flex-col gap-4 hidden">
+                
+                <!-- Sources & Verification / Evidence Request -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <label for="evidenceSelect" class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="ph-bold ph-books text-brand-500"></i> Petición de Evidencia o Trazabilidad
+                    </label>
+                    <select id="evidenceSelect" class="w-full text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none transition-all">
+                        <option value="Direct Links / URLs">URLs Directas y Referencias Verificables</option>
+                        <option value="Certainty Tags">Etiquetas de Confianza / Certeza (Alta / Media / Baja)</option>
+                        <option value="Bias & Contradiction Matrix">Matriz de Sesgos y Contradicciones</option>
+                        <option value="Academic Citation (APA/IEEE)">Citas Académicas Formales (APA / IEEE)</option>
+                        <option value="None">Salida Estándar (Sin trazabilidad estricta)</option>
+                    </select>
+                </div>
+
+                <!-- Depth & Detail Level Slider -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <div class="flex justify-between items-center gap-2">
+                        <label for="depthSlider" class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="ph-bold ph-gauge text-brand-500"></i> Profundidad y Detalle
+                        </label>
+                        <span id="depthBadge" class="text-[11px] font-semibold px-2 py-0.5 bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300 rounded">Análisis Estándar</span>
+                    </div>
+                    
+                    <input id="depthSlider" type="range" min="1" max="4" step="1" value="2" class="w-full accent-brand-600 bg-slate-200 dark:bg-slate-800 h-2 rounded-lg cursor-pointer">
+                    
+                    <div class="flex justify-between text-[10px] text-slate-400 font-medium px-0.5">
+                        <span>Vista General</span>
+                        <span>Estándar</span>
+                        <span>Exhaustiva</span>
+                        <span>Académica Rigurosa</span>
+                    </div>
+                </div>
+
+                <!-- Self-Refinement / Research Loop Toggle -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="ph-bold ph-arrows-loop text-brand-500"></i> Loop Iterativo Interno
+                            </h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Autocrítica y refinamiento dentro del prompt antes de la respuesta final.</p>
+                        </div>
+                        <input id="loopToggle" type="checkbox" checked class="w-4 h-4 text-brand-600 rounded focus:ring-brand-500 cursor-pointer">
+                    </div>
+
+                    <div id="loopSettings" class="space-y-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs transition-opacity">
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="font-medium text-slate-700 dark:text-slate-200">Iteraciones de Autocrítica:</span>
+                                <span id="passCountLabel" class="font-bold text-brand-600 dark:text-brand-400">2 Pasadas</span>
+                            </div>
+                            <input id="passesSlider" type="range" min="1" max="4" step="1" value="2" class="w-full accent-brand-600 bg-slate-200 dark:bg-slate-800 h-1.5 rounded-lg cursor-pointer">
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <span class="font-medium text-slate-700 dark:text-slate-200 block">Etapas del Loop:</span>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input id="factCheckLoop" type="checkbox" checked class="text-brand-600 rounded focus:ring-brand-500">
+                                <span class="text-slate-600 dark:text-slate-400">Pasada de verificación de hechos</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input id="gapAnalysisLoop" type="checkbox" checked class="text-brand-600 rounded focus:ring-brand-500">
+                                <span class="text-slate-600 dark:text-slate-400">Análisis de brechas / vacíos de información</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input id="multiPerspectiveLoop" type="checkbox" checked class="text-brand-600 rounded focus:ring-brand-500">
+                                <span class="text-slate-600 dark:text-slate-400">Evaluación multiperspectiva / contraargumentos</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- RIGHT PANEL: Generated Prompt Output & Live Preview -->
+        <section class="lg:col-span-6 xl:col-span-7 flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden min-h-[480px] lg:h-[calc(100vh-7rem)]">
+            
+            <!-- Output Header Controls -->
+            <div class="p-3 sm:p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900/70">
+                <div class="flex items-center gap-2">
+                    <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                    <span class="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">Prompt Optimizado (v1.5)</span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="copyBtn" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 active:bg-brand-800 rounded-lg shadow-sm transition-all">
+                        <i class="ph-bold ph-copy"></i>
+                        <span>Copiar</span>
+                    </button>
+                    
+                    <div class="relative inline-block text-left">
+                        <button id="exportMenuBtn" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300/70 dark:hover:bg-slate-700 rounded-lg transition-colors" title="Opciones de Exportación">
+                            <i class="ph-bold ph-download-simple text-sm"></i>
+                            <span class="hidden sm:inline">Exportar</span>
+                        </button>
+                        <!-- Export Dropdown -->
+                        <div id="exportDropdown" class="hidden absolute right-0 mt-2 w-60 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-20 py-1.5 text-xs">
+                            <button id="exportTxtBtn" class="w-full text-left px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2.5 text-slate-700 dark:text-slate-200">
+                                <i class="ph-bold ph-file-text text-brand-500 text-sm"></i> Exportar Prompt (.TXT)
+                            </button>
+                            <button id="exportMdBtn" class="w-full text-left px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2.5 text-slate-700 dark:text-slate-200">
+                                <i class="ph-bold ph-markdown-logo text-brand-500 text-sm"></i> Exportar Prompt (.MD)
+                            </button>
+                            <button id="exportJsonBtn" class="w-full text-left px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2.5 text-slate-700 dark:text-slate-200">
+                                <i class="ph-bold ph-code text-brand-500 text-sm"></i> Exportar Config &amp; Prompt (.JSON)
+                            </button>
+                            <div class="my-1 border-t border-slate-100 dark:border-slate-700"></div>
+                            <button id="exportFaviconBtn" class="w-full text-left px-4 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2.5 text-slate-700 dark:text-slate-200">
+                                <i class="ph-bold ph-image text-violet-500 text-sm"></i> Descargar Favicon (.SVG)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Output Workspace -->
+            <div class="flex-1 p-3 sm:p-4 relative flex flex-col bg-slate-950 text-slate-100 font-mono text-xs overflow-hidden">
+                <textarea id="promptOutput" readonly aria-label="Vista previa del prompt optimizado" class="w-full h-full bg-transparent resize-none focus:outline-none text-slate-200 leading-relaxed selection:bg-brand-600/40" spellcheck="false"></textarea>
+            </div>
+
+            <!-- Footer Stats / Status -->
+            <div class="px-3 sm:px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                <div class="flex items-center gap-3">
+                    <span>Caracteres: <strong id="charCount" class="text-slate-700 dark:text-slate-200">0</strong></span>
+                    <span>Palabras: <strong id="wordCount" class="text-slate-700 dark:text-slate-200">0</strong></span>
+                </div>
+                <div class="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
+                    <i class="ph-bold ph-check-circle"></i>
+                    <span>Listo para ChatGPT · Claude · Gemini · Perplexity</span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 ease-out bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-semibold z-50 pointer-events-none">
+        <i id="toastIcon" class="ph-bold ph-check-circle text-emerald-400 dark:text-emerald-600 text-base"></i>
+        <span id="toastMsg">Mensaje de notificación</span>
+    </div>
+
+    <!-- Application Logic Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><circle cx="28" cy="28" r="11" fill="none" stroke="#fff" stroke-width="4"/><path d="M36 36l11 11" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M28 22v12M22 28h12" stroke="#a5b4fc" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+
+            // Default State
+            const defaultState = {
+                topic: '',
+                actions: ['Analizar', 'Sintetizar', 'Redactar'],
+                format: 'Resumen Ejecutivo',
+                customFormat: '',
+                deliveryFormat: 'TXT (Texto Plano / Markdown)',
+                evidence: 'Direct Links / URLs',
+                audience: 'Ejecutivos C-Level, analistas de riesgo y líderes técnicos',
+                tone: 'Analítico y Autoritario',
+                language: 'Español (Internacional Neutro)',
+                antiCliche: true,
+                avoidBannedWords: true,
+                burstiness: true,
+                activeVoice: true,
+                humanWarmth: true,
+                formatConstraints: '',
+                customBanned: 'revolucionario, en última instancia, crucial, holístico, paradigma, sinergia',
+                depth: 2,
+                loopEnabled: true,
+                loopPasses: 2,
+                factCheckLoop: true,
+                gapAnalysisLoop: true,
+                multiPerspectiveLoop: true
+            };
+
+            const state = { ...defaultState, actions: [...defaultState.actions] };
+
+            // DOM Elements
+            const topicInput = document.getElementById('topicInput');
+            const formatSelect = document.getElementById('formatSelect');
+            const customFormatInput = document.getElementById('customFormatInput');
+            const evidenceSelect = document.getElementById('evidenceSelect');
+            const audienceInput = document.getElementById('audienceInput');
+            const languageSelect = document.getElementById('languageSelect');
+
+            const antiClicheToggle = document.getElementById('antiClicheToggle');
+            const antiClicheOptions = document.getElementById('antiClicheOptions');
+            const avoidBannedWords = document.getElementById('avoidBannedWords');
+            const burstinessToggle = document.getElementById('burstinessToggle');
+            const activeVoiceToggle = document.getElementById('activeVoiceToggle');
+            const humanWarmthToggle = document.getElementById('humanWarmthToggle');
+            const formatConstraintsInput = document.getElementById('formatConstraintsInput');
+            const customBannedInput = document.getElementById('customBannedInput');
+
+            const depthSlider = document.getElementById('depthSlider');
+            const depthBadge = document.getElementById('depthBadge');
+
+            const loopToggle = document.getElementById('loopToggle');
+            const loopSettings = document.getElementById('loopSettings');
+            const passesSlider = document.getElementById('passesSlider');
+            const passCountLabel = document.getElementById('passCountLabel');
+            const factCheckLoop = document.getElementById('factCheckLoop');
+            const gapAnalysisLoop = document.getElementById('gapAnalysisLoop');
+            const multiPerspectiveLoop = document.getElementById('multiPerspectiveLoop');
+
+            const promptOutput = document.getElementById('promptOutput');
+            const charCount = document.getElementById('charCount');
+            const wordCount = document.getElementById('wordCount');
+
+            const copyBtn = document.getElementById('copyBtn');
+            const exportMenuBtn = document.getElementById('exportMenuBtn');
+            const exportDropdown = document.getElementById('exportDropdown');
+            const exportTxtBtn = document.getElementById('exportTxtBtn');
+            const exportMdBtn = document.getElementById('exportMdBtn');
+            const exportJsonBtn = document.getElementById('exportJsonBtn');
+            const exportFaviconBtn = document.getElementById('exportFaviconBtn');
+            const importBtn = document.getElementById('importBtn');
+            const importFileInput = document.getElementById('importFileInput');
+            const resetBtn = document.getElementById('resetBtn');
+
+            // Theme Management (Light / Dark / System)
+            const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+            const themeBtns = document.querySelectorAll('.theme-mode-btn');
+
+            function applyTheme(mode) {
+                localStorage.setItem('rps_theme', mode);
+                const isDark = mode === 'dark' || (mode === 'system' && systemThemeQuery.matches);
+                document.documentElement.classList.toggle('dark', isDark);
+
+                themeBtns.forEach(btn => {
+                    const active = btn.dataset.themeMode === mode;
+                    btn.classList.toggle('bg-white', active);
+                    btn.classList.toggle('dark:bg-slate-900', active);
+                    btn.classList.toggle('text-brand-600', active);
+                    btn.classList.toggle('dark:text-brand-400', active);
+                    btn.classList.toggle('shadow-sm', active);
+                });
+            }
+
+            systemThemeQuery.addEventListener('change', () => {
+                if ((localStorage.getItem('rps_theme') || 'system') === 'system') {
+                    applyTheme('system');
+                }
+            });
+
+            themeBtns.forEach(btn => {
+                btn.addEventListener('click', () => applyTheme(btn.dataset.themeMode));
+            });
+
+            applyTheme(localStorage.getItem('rps_theme') || 'system');
+
+            // Tab Switching
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetTab = btn.getAttribute('data-tab');
+                    tabBtns.forEach(b => {
+                        b.classList.remove('active', 'bg-white', 'dark:bg-slate-900', 'shadow-sm', 'text-brand-600', 'dark:text-brand-400');
+                        b.classList.add('text-slate-600', 'dark:text-slate-400');
+                    });
+                    btn.classList.add('active', 'bg-white', 'dark:bg-slate-900', 'shadow-sm', 'text-brand-600', 'dark:text-brand-400');
+                    btn.classList.remove('text-slate-600', 'dark:text-slate-400');
+
+                    tabContents.forEach(content => {
+                        content.classList.toggle('hidden', content.id !== targetTab);
+                    });
+                });
+            });
+
+            // Depth Labels
+            const depthLabels = {
+                1: 'Vista General',
+                2: 'Análisis Estándar',
+                3: 'Investigación Exhaustiva',
+                4: 'Análisis Académico Riguroso'
+            };
+
+            // Event Bindings
+            document.querySelectorAll('.action-checkbox').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    state.actions = Array.from(document.querySelectorAll('.action-checkbox:checked')).map(c => c.value);
+                    updatePrompt();
+                });
+            });
+
+            formatSelect.addEventListener('change', (e) => {
+                state.format = e.target.value;
+                customFormatInput.classList.toggle('hidden', e.target.value !== 'Custom');
+                updatePrompt();
+            });
+
+            customFormatInput.addEventListener('input', (e) => { state.customFormat = e.target.value; updatePrompt(); });
+
+            document.querySelectorAll('input[name="deliveryFormat"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    if (e.target.checked) { state.deliveryFormat = e.target.value; updatePrompt(); }
+                });
+            });
+
+            document.querySelectorAll('input[name="tone"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    if (e.target.checked) { state.tone = e.target.value; updatePrompt(); }
+                });
+            });
+
+            topicInput.addEventListener('input', (e) => { state.topic = e.target.value; updatePrompt(); });
+            audienceInput.addEventListener('input', (e) => { state.audience = e.target.value; updatePrompt(); });
+            languageSelect.addEventListener('change', (e) => { state.language = e.target.value; updatePrompt(); });
+            evidenceSelect.addEventListener('change', (e) => { state.evidence = e.target.value; updatePrompt(); });
+            formatConstraintsInput.addEventListener('input', (e) => { state.formatConstraints = e.target.value; updatePrompt(); });
+            customBannedInput.addEventListener('input', (e) => { state.customBanned = e.target.value; updatePrompt(); });
+
+            antiClicheToggle.addEventListener('change', (e) => {
+                state.antiCliche = e.target.checked;
+                antiClicheOptions.classList.toggle('opacity-40', !state.antiCliche);
+                antiClicheOptions.classList.toggle('pointer-events-none', !state.antiCliche);
+                updatePrompt();
+            });
+
+            avoidBannedWords.addEventListener('change', (e) => { state.avoidBannedWords = e.target.checked; updatePrompt(); });
+            burstinessToggle.addEventListener('change', (e) => { state.burstiness = e.target.checked; updatePrompt(); });
+            activeVoiceToggle.addEventListener('change', (e) => { state.activeVoice = e.target.checked; updatePrompt(); });
+            humanWarmthToggle.addEventListener('change', (e) => { state.humanWarmth = e.target.checked; updatePrompt(); });
+
+            depthSlider.addEventListener('input', (e) => {
+                state.depth = parseInt(e.target.value, 10);
+                depthBadge.textContent = depthLabels[state.depth];
+                updatePrompt();
+            });
+
+            loopToggle.addEventListener('change', (e) => {
+                state.loopEnabled = e.target.checked;
+                loopSettings.classList.toggle('opacity-40', !state.loopEnabled);
+                loopSettings.classList.toggle('pointer-events-none', !state.loopEnabled);
+                updatePrompt();
+            });
+
+            passesSlider.addEventListener('input', (e) => {
+                state.loopPasses = parseInt(e.target.value, 10);
+                passCountLabel.textContent = `${state.loopPasses} ${state.loopPasses === 1 ? 'Pasada' : 'Pasadas'}`;
+                updatePrompt();
+            });
+
+            factCheckLoop.addEventListener('change', (e) => { state.factCheckLoop = e.target.checked; updatePrompt(); });
+            gapAnalysisLoop.addEventListener('change', (e) => { state.gapAnalysisLoop = e.target.checked; updatePrompt(); });
+            multiPerspectiveLoop.addEventListener('change', (e) => { state.multiPerspectiveLoop = e.target.checked; updatePrompt(); });
+
+            // Prompt Synthesis Engine (v1.5)
+            function generatePromptText() {
+                const effectiveTopic = state.topic.trim() || '[ESPECIFICA AQUÍ EL TEMA O PREGUNTA DE INVESTIGACIÓN]';
+                const effectiveFormat = state.format === 'Custom' ? (state.customFormat.trim() || 'Formato Personalizado') : state.format;
+                const actionsText = state.actions.length > 0 ? state.actions.join(', ') : 'Analizar, Redactar';
+
+                const depthMap = {
+                    1: 'Breve y directivo (Vista general). Enfócate exclusivamente en ideas principales, métricas clave y conclusiones inmediatas.',
+                    2: 'Estándar y equilibrado. Análisis claro respaldado por argumentos sólidos, contexto pertinente y aplicaciones prácticas.',
+                    3: 'Exhaustivo y detallado. Explora antecedentes, datos técnicos, implicaciones secundarias, casos de referencia y matices específicos.',
+                    4: 'Académico y riguroso. Examina desde múltiples metodologías, identifica sesgos, evalúa variables de borde y estructura analíticamente.'
+                };
+
+                const evidenceMap = {
+                    'Direct Links / URLs': 'Incluye citas explícitas a fuentes autorizadas con enlaces directos (URLs) o referencias verificables.',
+                    'Certainty Tags': 'Clasifica las afirmaciones clave con etiquetas de confianza: [Confianza: Alta], [Confianza: Media] o [Confianza: Baja].',
+                    'Bias & Contradiction Matrix': 'Incluye una matriz de análisis que resalte sesgos potenciales en las fuentes y puntos contradictorios.',
+                    'Academic Citation (APA/IEEE)': 'Aplica citación bibliográfica académica formal (APA o IEEE) para afirmaciones técnicas y datos empíricos.',
+                    'None': 'Salida estándar sin requerir trazabilidad formal ni citación explícita.'
+                };
+
+                const humanDirectives = [];
+                if (state.antiCliche) {
+                    if (state.avoidBannedWords) {
+                        humanDirectives.push(`- PROHIBIR CLICHÉS DE IA: Evita frases como "En conclusión", "En el mundo acelerado de hoy", "En resumen", "Adentrarse en", "Es un testimonio de", "Sin duda alguna".`);
+                    }
+                    if (state.burstiness) {
+                        humanDirectives.push(`- VARIACIÓN DE LONGITUD (BURSTINESS): Alterna oraciones muy cortas y contundentes con frases analíticas más extensas para imitar el ritmo humano.`);
+                    }
+                    if (state.activeVoice) {
+                        humanDirectives.push(`- VOZ ACTIVA: Prioriza sujetos concretos y verbos fuertes; minimiza la voz pasiva y abstracciones innecesarias.`);
+                    }
+                    if (state.humanWarmth) {
+                        humanDirectives.push(`- CALIDEZ HUMANA Y MATIZ: Escribe con criterio experto, reconociendo excepciones y grises en lugar de neutralidad esterilizada.`);
+                    }
+                    if (state.customBanned.trim()) {
+                        humanDirectives.push(`- PALABRAS PROHIBIDAS ESPECÍFICAS: No utilices: [${state.customBanned.trim()}].`);
+                    }
+                }
+                if (state.formatConstraints.trim()) {
+                    humanDirectives.push(`- RESTRICCIONES DE FORMATO: ${state.formatConstraints.trim()}`);
+                }
+
+                const loopDirectives = [];
+                if (state.loopEnabled) {
+                    loopDirectives.push(`Ejecuta internamente un loop de autocrítica y refinamiento (${state.loopPasses} ${state.loopPasses === 1 ? 'pasada' : 'pasadas'}) antes de emitir tu respuesta final:`);
+                    const steps = [];
+                    if (state.factCheckLoop) steps.push('1. Verificación de hechos: Detecta y corrige afirmaciones ambiguas, generalizaciones o datos débiles.');
+                    if (state.gapAnalysisLoop) steps.push('2. Análisis de brechas/vacíos: Identifica omisiones críticas o preguntas clave de la audiencia y respóndelas.');
+                    if (state.multiPerspectiveLoop) steps.push('3. Evaluación multiperspectiva: Contrasta tus argumentos con contraargumentos razonables para fortalecer el resultado.');
+                    if (steps.length > 0) loopDirectives.push(steps.join('\n'));
+                    loopDirectives.push('Entrega ÚNICAMENTE la versión final pulida tras aplicar el loop.');
+                }
+
+                return `ROL Y MISIÓN:
+Eres un investigador senior y redactor experto. Ejecuta las acciones de [${actionsText.toUpperCase()}] sobre el tema indicado, optimizando el entregable para "${state.deliveryFormat}" con rigor analítico, trazabilidad y redacción auténticamente humana.
+
+==================================================
+1. OBJETIVO Y ESTRUCTURA
+==================================================
+- TEMA DE INVESTIGACIÓN:
+  "${effectiveTopic}"
+- ACCIÓN REQUERIDA: ${actionsText}
+- FORMATO DE DOCUMENTO: ${effectiveFormat}
+- FORMATO DE ENTREGA: ${state.deliveryFormat}
+- AUDIENCIA OBJETIVO: ${state.audience}
+- TONO Y ESTILO: ${state.tone}
+- IDIOMA / VARIANTE REGIONAL: ${state.language}
+- PROFUNDIDAD Y DETALLE: ${depthMap[state.depth]}
+- EVIDENCIA / TRAZABILIDAD: ${evidenceMap[state.evidence]}
+
+==================================================
+2. DIRECTIVAS DE REDACCIÓN HUMANA
+==================================================
+${humanDirectives.length > 0 ? humanDirectives.join('\n') : 'Mantén una redacción natural, directa, clara y profesional.'}
+
+==================================================
+3. LOOP ITERATIVO DE PERFECCIONAMIENTO
+==================================================
+${loopDirectives.length > 0 ? loopDirectives.join('\n') : 'Procesa la información directamente y entrega la respuesta estructurada.'}
+
+==================================================
+4. INSTRUCCIÓN FINAL
+==================================================
+Cumple estrictamente todas las directivas anteriores y entrega únicamente el producto final listo para su uso en formato "${state.deliveryFormat}".`;
+            }
+
+            function updatePrompt() {
+                const text = generatePromptText();
+                promptOutput.value = text;
+                charCount.textContent = text.length.toLocaleString();
+                wordCount.textContent = text.trim() ? text.trim().split(/\s+/).length.toLocaleString() : '0';
+            }
+
+            // Clipboard Helper (iframe-safe)
+            function copyText(text, successMsg) {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(successMsg);
+                } catch (err) {
+                    showToast('No se pudo copiar al portapapeles', true);
+                }
+                document.body.removeChild(textarea);
+            }
+
+            // File Download Helper
+            function downloadFile(content, filename, mimeType) {
+                const blob = new Blob([content], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+
+            copyBtn.addEventListener('click', () => copyText(promptOutput.value, '¡Prompt copiado al portapapeles!'));
+
+            // Export Dropdown
+            exportMenuBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                exportDropdown.classList.toggle('hidden');
+            });
+
+            document.addEventListener('click', () => exportDropdown.classList.add('hidden'));
+
+            const dateTag = () => new Date().toISOString().slice(0, 10);
+
+            exportTxtBtn.addEventListener('click', () => {
+                downloadFile(promptOutput.value, `research-prompt-v1.5-${dateTag()}.txt`, 'text/plain;charset=utf-8');
+                showToast('Exportado como .TXT');
+            });
+
+            exportMdBtn.addEventListener('click', () => {
+                const md = `# Research Prompt Studio v1.5\n\n> Generado el ${dateTag()}\n\n\`\`\`text\n${promptOutput.value}\n\`\`\`\n`;
+                downloadFile(md, `research-prompt-v1.5-${dateTag()}.md`, 'text/markdown;charset=utf-8');
+                showToast('Exportado como .MD');
+            });
+
+            exportJsonBtn.addEventListener('click', () => {
+                const payload = {
+                    app: 'Research Prompt Studio',
+                    version: '1.5',
+                    timestamp: new Date().toISOString(),
+                    configuration: state,
+                    generatedPrompt: promptOutput.value
+                };
+                downloadFile(JSON.stringify(payload, null, 2), `research-prompt-config-v1.5-${dateTag()}.json`, 'application/json');
+                showToast('Configuración exportada como .JSON');
+            });
+
+            exportFaviconBtn.addEventListener('click', () => {
+                downloadFile(FAVICON_SVG, 'favicon.svg', 'image/svg+xml');
+                showToast('Favicon SVG descargado');
+            });
+
+            // Hydrate UI from state
+            function hydrateUI() {
+                topicInput.value = state.topic || '';
+                document.querySelectorAll('.action-checkbox').forEach(cb => {
+                    cb.checked = Array.isArray(state.actions) && state.actions.includes(cb.value);
+                });
+                formatSelect.value = state.format || 'Resumen Ejecutivo';
+                customFormatInput.classList.toggle('hidden', state.format !== 'Custom');
+                customFormatInput.value = state.customFormat || '';
+
+                const dRadio = document.querySelector(`input[name="deliveryFormat"][value="${state.deliveryFormat}"]`);
+                if (dRadio) dRadio.checked = true;
+
+                const tRadio = document.querySelector(`input[name="tone"][value="${state.tone}"]`);
+                if (tRadio) tRadio.checked = true;
+
+                evidenceSelect.value = state.evidence || 'Direct Links / URLs';
+                audienceInput.value = state.audience || '';
+                languageSelect.value = state.language || 'Español (Internacional Neutro)';
+
+                antiClicheToggle.checked = !!state.antiCliche;
+                avoidBannedWords.checked = !!state.avoidBannedWords;
+                burstinessToggle.checked = !!state.burstiness;
+                activeVoiceToggle.checked = !!state.activeVoice;
+                humanWarmthToggle.checked = !!state.humanWarmth;
+                formatConstraintsInput.value = state.formatConstraints || '';
+                customBannedInput.value = state.customBanned || '';
+
+                depthSlider.value = state.depth || 2;
+                depthBadge.textContent = depthLabels[state.depth || 2];
+
+                loopToggle.checked = !!state.loopEnabled;
+                passesSlider.value = state.loopPasses || 2;
+                passCountLabel.textContent = `${state.loopPasses || 2} ${(state.loopPasses || 2) === 1 ? 'Pasada' : 'Pasadas'}`;
+                factCheckLoop.checked = !!state.factCheckLoop;
+                gapAnalysisLoop.checked = !!state.gapAnalysisLoop;
+                multiPerspectiveLoop.checked = !!state.multiPerspectiveLoop;
+
+                antiClicheOptions.classList.toggle('opacity-40', !state.antiCliche);
+                antiClicheOptions.classList.toggle('pointer-events-none', !state.antiCliche);
+                loopSettings.classList.toggle('opacity-40', !state.loopEnabled);
+                loopSettings.classList.toggle('pointer-events-none', !state.loopEnabled);
+
+                updatePrompt();
+            }
+
+            // Import JSON Configuration
+            importBtn.addEventListener('click', () => importFileInput.click());
+            importFileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const data = JSON.parse(event.target.result);
+                        if (data && data.configuration) {
+                            Object.assign(state, data.configuration);
+                            hydrateUI();
+                            showToast('Configuración JSON importada');
+                        } else {
+                            showToast('Formato JSON no válido', true);
+                        }
+                    } catch (err) {
+                        showToast('Error al leer el archivo JSON', true);
+                    }
+                };
+                reader.readAsText(file);
+                importFileInput.value = '';
+            });
+
+            // Reset
+            resetBtn.addEventListener('click', () => {
+                Object.assign(state, { ...defaultState, actions: [...defaultState.actions] });
+                hydrateUI();
+                showToast('Campos restablecidos');
+            });
+
+            // Toast Notification
+            let toastTimer;
+            function showToast(message, isError = false) {
+                const toast = document.getElementById('toast');
+                const toastMsg = document.getElementById('toastMsg');
+                const toastIcon = document.getElementById('toastIcon');
+                toastMsg.textContent = message;
+                toastIcon.className = isError
+                    ? 'ph-bold ph-warning text-red-500 text-base'
+                    : 'ph-bold ph-check-circle text-emerald-400 dark:text-emerald-600 text-base';
+                toast.classList.remove('translate-y-20', 'opacity-0');
+                toast.classList.add('translate-y-0', 'opacity-100');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.remove('translate-y-0', 'opacity-100');
+                    toast.classList.add('translate-y-20', 'opacity-0');
+                }, 2800);
+            }
+
+            // Initialize
+            updatePrompt();
+        });
+    </script>
+</body>
+</html>
